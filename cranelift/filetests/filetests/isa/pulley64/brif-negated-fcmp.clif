@@ -1,0 +1,45 @@
+test compile precise-output
+set opt_level=speed
+target pulley64
+
+;; Wasm's `br_if (i32.eqz (f64.gt x y))` branches on the complemented
+;; comparison (`ule`, true when either operand is NaN), not on a
+;; materialized boolean.
+function %brif_not_fcmp_gt(f64, f64) -> i32 {
+block0(v0: f64, v1: f64):
+    v2 = fcmp gt v0, v1
+    v3 = uextend.i32 v2
+    v4 = iconst.i32 0
+    v5 = icmp eq v3, v4
+    brif v5, block1, block2
+block1:
+    v6 = iconst.i32 1
+    return v6
+block2:
+    v7 = iconst.i32 2
+    return v7
+}
+
+; VCode:
+; block0:
+;   flt64 x6, f1, f0
+;   xbxor32_s8 x8, x6, 1
+;   zext8 x7, x8
+;   br_if32 x7, label2; jump label1
+; block1:
+;   xconst8 x0, 2
+;   ret
+; block2:
+;   xone x0
+;   ret
+;
+; Disassembled:
+; flt64 x6, f1, f0
+; xbxor32_s8 x8, x6, 1
+; zext8 x7, x8
+; br_if32 x7, 0xa    // target = 0x17
+; xconst8 x0, 2
+; ret
+; xone x0
+; ret
+

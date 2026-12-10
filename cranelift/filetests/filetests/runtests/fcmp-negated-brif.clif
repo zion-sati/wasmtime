@@ -1,0 +1,577 @@
+test interpret
+test run
+set opt_level=speed
+target aarch64
+target s390x
+target x86_64
+target x86_64 has_avx
+target riscv64
+target riscv64 has_c has_zcb
+target pulley32
+target pulley32be
+target pulley64
+target pulley64be
+
+;; Branches on the negation of a float comparison, as Wasm's
+;; `br_if (i32.eqz (f64.gt x y))` produces. The negation must stay true
+;; when either operand is NaN.
+
+function %brif_not_fcmp_ord_f32(f32, f32) -> i32 {
+block0(v0: f32, v1: f32):
+    v2 = fcmp ord v0, v1
+    v3 = uextend.i32 v2
+    v4 = iconst.i32 0
+    v5 = icmp eq v3, v4
+    brif v5, block1, block2
+block1:
+    v6 = iconst.i32 1
+    return v6
+block2:
+    v7 = iconst.i32 0
+    return v7
+}
+; run: %brif_not_fcmp_ord_f32(0x1.0, 0x1.0p1) == 0
+; run: %brif_not_fcmp_ord_f32(0x1.0p1, 0x1.0p1) == 0
+; run: %brif_not_fcmp_ord_f32(0x1.8p1, 0x1.0p1) == 0
+; run: %brif_not_fcmp_ord_f32(+NaN, 0x1.0p1) == 1
+; run: %brif_not_fcmp_ord_f32(0x1.0p1, +NaN) == 1
+
+function %brif_not_fcmp_uno_f32(f32, f32) -> i32 {
+block0(v0: f32, v1: f32):
+    v2 = fcmp uno v0, v1
+    v3 = uextend.i32 v2
+    v4 = iconst.i32 0
+    v5 = icmp eq v3, v4
+    brif v5, block1, block2
+block1:
+    v6 = iconst.i32 1
+    return v6
+block2:
+    v7 = iconst.i32 0
+    return v7
+}
+; run: %brif_not_fcmp_uno_f32(0x1.0, 0x1.0p1) == 1
+; run: %brif_not_fcmp_uno_f32(0x1.0p1, 0x1.0p1) == 1
+; run: %brif_not_fcmp_uno_f32(0x1.8p1, 0x1.0p1) == 1
+; run: %brif_not_fcmp_uno_f32(+NaN, 0x1.0p1) == 0
+; run: %brif_not_fcmp_uno_f32(0x1.0p1, +NaN) == 0
+
+function %brif_not_fcmp_eq_f32(f32, f32) -> i32 {
+block0(v0: f32, v1: f32):
+    v2 = fcmp eq v0, v1
+    v3 = uextend.i32 v2
+    v4 = iconst.i32 0
+    v5 = icmp eq v3, v4
+    brif v5, block1, block2
+block1:
+    v6 = iconst.i32 1
+    return v6
+block2:
+    v7 = iconst.i32 0
+    return v7
+}
+; run: %brif_not_fcmp_eq_f32(0x1.0, 0x1.0p1) == 1
+; run: %brif_not_fcmp_eq_f32(0x1.0p1, 0x1.0p1) == 0
+; run: %brif_not_fcmp_eq_f32(0x1.8p1, 0x1.0p1) == 1
+; run: %brif_not_fcmp_eq_f32(+NaN, 0x1.0p1) == 1
+; run: %brif_not_fcmp_eq_f32(0x1.0p1, +NaN) == 1
+
+function %brif_not_fcmp_ne_f32(f32, f32) -> i32 {
+block0(v0: f32, v1: f32):
+    v2 = fcmp ne v0, v1
+    v3 = uextend.i32 v2
+    v4 = iconst.i32 0
+    v5 = icmp eq v3, v4
+    brif v5, block1, block2
+block1:
+    v6 = iconst.i32 1
+    return v6
+block2:
+    v7 = iconst.i32 0
+    return v7
+}
+; run: %brif_not_fcmp_ne_f32(0x1.0, 0x1.0p1) == 0
+; run: %brif_not_fcmp_ne_f32(0x1.0p1, 0x1.0p1) == 1
+; run: %brif_not_fcmp_ne_f32(0x1.8p1, 0x1.0p1) == 0
+; run: %brif_not_fcmp_ne_f32(+NaN, 0x1.0p1) == 0
+; run: %brif_not_fcmp_ne_f32(0x1.0p1, +NaN) == 0
+
+function %brif_not_fcmp_one_f32(f32, f32) -> i32 {
+block0(v0: f32, v1: f32):
+    v2 = fcmp one v0, v1
+    v3 = uextend.i32 v2
+    v4 = iconst.i32 0
+    v5 = icmp eq v3, v4
+    brif v5, block1, block2
+block1:
+    v6 = iconst.i32 1
+    return v6
+block2:
+    v7 = iconst.i32 0
+    return v7
+}
+; run: %brif_not_fcmp_one_f32(0x1.0, 0x1.0p1) == 0
+; run: %brif_not_fcmp_one_f32(0x1.0p1, 0x1.0p1) == 1
+; run: %brif_not_fcmp_one_f32(0x1.8p1, 0x1.0p1) == 0
+; run: %brif_not_fcmp_one_f32(+NaN, 0x1.0p1) == 1
+; run: %brif_not_fcmp_one_f32(0x1.0p1, +NaN) == 1
+
+function %brif_not_fcmp_ueq_f32(f32, f32) -> i32 {
+block0(v0: f32, v1: f32):
+    v2 = fcmp ueq v0, v1
+    v3 = uextend.i32 v2
+    v4 = iconst.i32 0
+    v5 = icmp eq v3, v4
+    brif v5, block1, block2
+block1:
+    v6 = iconst.i32 1
+    return v6
+block2:
+    v7 = iconst.i32 0
+    return v7
+}
+; run: %brif_not_fcmp_ueq_f32(0x1.0, 0x1.0p1) == 1
+; run: %brif_not_fcmp_ueq_f32(0x1.0p1, 0x1.0p1) == 0
+; run: %brif_not_fcmp_ueq_f32(0x1.8p1, 0x1.0p1) == 1
+; run: %brif_not_fcmp_ueq_f32(+NaN, 0x1.0p1) == 0
+; run: %brif_not_fcmp_ueq_f32(0x1.0p1, +NaN) == 0
+
+function %brif_not_fcmp_lt_f32(f32, f32) -> i32 {
+block0(v0: f32, v1: f32):
+    v2 = fcmp lt v0, v1
+    v3 = uextend.i32 v2
+    v4 = iconst.i32 0
+    v5 = icmp eq v3, v4
+    brif v5, block1, block2
+block1:
+    v6 = iconst.i32 1
+    return v6
+block2:
+    v7 = iconst.i32 0
+    return v7
+}
+; run: %brif_not_fcmp_lt_f32(0x1.0, 0x1.0p1) == 0
+; run: %brif_not_fcmp_lt_f32(0x1.0p1, 0x1.0p1) == 1
+; run: %brif_not_fcmp_lt_f32(0x1.8p1, 0x1.0p1) == 1
+; run: %brif_not_fcmp_lt_f32(+NaN, 0x1.0p1) == 1
+; run: %brif_not_fcmp_lt_f32(0x1.0p1, +NaN) == 1
+
+function %brif_not_fcmp_le_f32(f32, f32) -> i32 {
+block0(v0: f32, v1: f32):
+    v2 = fcmp le v0, v1
+    v3 = uextend.i32 v2
+    v4 = iconst.i32 0
+    v5 = icmp eq v3, v4
+    brif v5, block1, block2
+block1:
+    v6 = iconst.i32 1
+    return v6
+block2:
+    v7 = iconst.i32 0
+    return v7
+}
+; run: %brif_not_fcmp_le_f32(0x1.0, 0x1.0p1) == 0
+; run: %brif_not_fcmp_le_f32(0x1.0p1, 0x1.0p1) == 0
+; run: %brif_not_fcmp_le_f32(0x1.8p1, 0x1.0p1) == 1
+; run: %brif_not_fcmp_le_f32(+NaN, 0x1.0p1) == 1
+; run: %brif_not_fcmp_le_f32(0x1.0p1, +NaN) == 1
+
+function %brif_not_fcmp_gt_f32(f32, f32) -> i32 {
+block0(v0: f32, v1: f32):
+    v2 = fcmp gt v0, v1
+    v3 = uextend.i32 v2
+    v4 = iconst.i32 0
+    v5 = icmp eq v3, v4
+    brif v5, block1, block2
+block1:
+    v6 = iconst.i32 1
+    return v6
+block2:
+    v7 = iconst.i32 0
+    return v7
+}
+; run: %brif_not_fcmp_gt_f32(0x1.0, 0x1.0p1) == 1
+; run: %brif_not_fcmp_gt_f32(0x1.0p1, 0x1.0p1) == 1
+; run: %brif_not_fcmp_gt_f32(0x1.8p1, 0x1.0p1) == 0
+; run: %brif_not_fcmp_gt_f32(+NaN, 0x1.0p1) == 1
+; run: %brif_not_fcmp_gt_f32(0x1.0p1, +NaN) == 1
+
+function %brif_not_fcmp_ge_f32(f32, f32) -> i32 {
+block0(v0: f32, v1: f32):
+    v2 = fcmp ge v0, v1
+    v3 = uextend.i32 v2
+    v4 = iconst.i32 0
+    v5 = icmp eq v3, v4
+    brif v5, block1, block2
+block1:
+    v6 = iconst.i32 1
+    return v6
+block2:
+    v7 = iconst.i32 0
+    return v7
+}
+; run: %brif_not_fcmp_ge_f32(0x1.0, 0x1.0p1) == 1
+; run: %brif_not_fcmp_ge_f32(0x1.0p1, 0x1.0p1) == 0
+; run: %brif_not_fcmp_ge_f32(0x1.8p1, 0x1.0p1) == 0
+; run: %brif_not_fcmp_ge_f32(+NaN, 0x1.0p1) == 1
+; run: %brif_not_fcmp_ge_f32(0x1.0p1, +NaN) == 1
+
+function %brif_not_fcmp_ult_f32(f32, f32) -> i32 {
+block0(v0: f32, v1: f32):
+    v2 = fcmp ult v0, v1
+    v3 = uextend.i32 v2
+    v4 = iconst.i32 0
+    v5 = icmp eq v3, v4
+    brif v5, block1, block2
+block1:
+    v6 = iconst.i32 1
+    return v6
+block2:
+    v7 = iconst.i32 0
+    return v7
+}
+; run: %brif_not_fcmp_ult_f32(0x1.0, 0x1.0p1) == 0
+; run: %brif_not_fcmp_ult_f32(0x1.0p1, 0x1.0p1) == 1
+; run: %brif_not_fcmp_ult_f32(0x1.8p1, 0x1.0p1) == 1
+; run: %brif_not_fcmp_ult_f32(+NaN, 0x1.0p1) == 0
+; run: %brif_not_fcmp_ult_f32(0x1.0p1, +NaN) == 0
+
+function %brif_not_fcmp_ule_f32(f32, f32) -> i32 {
+block0(v0: f32, v1: f32):
+    v2 = fcmp ule v0, v1
+    v3 = uextend.i32 v2
+    v4 = iconst.i32 0
+    v5 = icmp eq v3, v4
+    brif v5, block1, block2
+block1:
+    v6 = iconst.i32 1
+    return v6
+block2:
+    v7 = iconst.i32 0
+    return v7
+}
+; run: %brif_not_fcmp_ule_f32(0x1.0, 0x1.0p1) == 0
+; run: %brif_not_fcmp_ule_f32(0x1.0p1, 0x1.0p1) == 0
+; run: %brif_not_fcmp_ule_f32(0x1.8p1, 0x1.0p1) == 1
+; run: %brif_not_fcmp_ule_f32(+NaN, 0x1.0p1) == 0
+; run: %brif_not_fcmp_ule_f32(0x1.0p1, +NaN) == 0
+
+function %brif_not_fcmp_ugt_f32(f32, f32) -> i32 {
+block0(v0: f32, v1: f32):
+    v2 = fcmp ugt v0, v1
+    v3 = uextend.i32 v2
+    v4 = iconst.i32 0
+    v5 = icmp eq v3, v4
+    brif v5, block1, block2
+block1:
+    v6 = iconst.i32 1
+    return v6
+block2:
+    v7 = iconst.i32 0
+    return v7
+}
+; run: %brif_not_fcmp_ugt_f32(0x1.0, 0x1.0p1) == 1
+; run: %brif_not_fcmp_ugt_f32(0x1.0p1, 0x1.0p1) == 1
+; run: %brif_not_fcmp_ugt_f32(0x1.8p1, 0x1.0p1) == 0
+; run: %brif_not_fcmp_ugt_f32(+NaN, 0x1.0p1) == 0
+; run: %brif_not_fcmp_ugt_f32(0x1.0p1, +NaN) == 0
+
+function %brif_not_fcmp_uge_f32(f32, f32) -> i32 {
+block0(v0: f32, v1: f32):
+    v2 = fcmp uge v0, v1
+    v3 = uextend.i32 v2
+    v4 = iconst.i32 0
+    v5 = icmp eq v3, v4
+    brif v5, block1, block2
+block1:
+    v6 = iconst.i32 1
+    return v6
+block2:
+    v7 = iconst.i32 0
+    return v7
+}
+; run: %brif_not_fcmp_uge_f32(0x1.0, 0x1.0p1) == 1
+; run: %brif_not_fcmp_uge_f32(0x1.0p1, 0x1.0p1) == 0
+; run: %brif_not_fcmp_uge_f32(0x1.8p1, 0x1.0p1) == 0
+; run: %brif_not_fcmp_uge_f32(+NaN, 0x1.0p1) == 0
+; run: %brif_not_fcmp_uge_f32(0x1.0p1, +NaN) == 0
+
+function %brif_not_fcmp_ord_f64(f64, f64) -> i32 {
+block0(v0: f64, v1: f64):
+    v2 = fcmp ord v0, v1
+    v3 = uextend.i32 v2
+    v4 = iconst.i32 0
+    v5 = icmp eq v3, v4
+    brif v5, block1, block2
+block1:
+    v6 = iconst.i32 1
+    return v6
+block2:
+    v7 = iconst.i32 0
+    return v7
+}
+; run: %brif_not_fcmp_ord_f64(0x1.0, 0x1.0p1) == 0
+; run: %brif_not_fcmp_ord_f64(0x1.0p1, 0x1.0p1) == 0
+; run: %brif_not_fcmp_ord_f64(0x1.8p1, 0x1.0p1) == 0
+; run: %brif_not_fcmp_ord_f64(+NaN, 0x1.0p1) == 1
+; run: %brif_not_fcmp_ord_f64(0x1.0p1, +NaN) == 1
+
+function %brif_not_fcmp_uno_f64(f64, f64) -> i32 {
+block0(v0: f64, v1: f64):
+    v2 = fcmp uno v0, v1
+    v3 = uextend.i32 v2
+    v4 = iconst.i32 0
+    v5 = icmp eq v3, v4
+    brif v5, block1, block2
+block1:
+    v6 = iconst.i32 1
+    return v6
+block2:
+    v7 = iconst.i32 0
+    return v7
+}
+; run: %brif_not_fcmp_uno_f64(0x1.0, 0x1.0p1) == 1
+; run: %brif_not_fcmp_uno_f64(0x1.0p1, 0x1.0p1) == 1
+; run: %brif_not_fcmp_uno_f64(0x1.8p1, 0x1.0p1) == 1
+; run: %brif_not_fcmp_uno_f64(+NaN, 0x1.0p1) == 0
+; run: %brif_not_fcmp_uno_f64(0x1.0p1, +NaN) == 0
+
+function %brif_not_fcmp_eq_f64(f64, f64) -> i32 {
+block0(v0: f64, v1: f64):
+    v2 = fcmp eq v0, v1
+    v3 = uextend.i32 v2
+    v4 = iconst.i32 0
+    v5 = icmp eq v3, v4
+    brif v5, block1, block2
+block1:
+    v6 = iconst.i32 1
+    return v6
+block2:
+    v7 = iconst.i32 0
+    return v7
+}
+; run: %brif_not_fcmp_eq_f64(0x1.0, 0x1.0p1) == 1
+; run: %brif_not_fcmp_eq_f64(0x1.0p1, 0x1.0p1) == 0
+; run: %brif_not_fcmp_eq_f64(0x1.8p1, 0x1.0p1) == 1
+; run: %brif_not_fcmp_eq_f64(+NaN, 0x1.0p1) == 1
+; run: %brif_not_fcmp_eq_f64(0x1.0p1, +NaN) == 1
+
+function %brif_not_fcmp_ne_f64(f64, f64) -> i32 {
+block0(v0: f64, v1: f64):
+    v2 = fcmp ne v0, v1
+    v3 = uextend.i32 v2
+    v4 = iconst.i32 0
+    v5 = icmp eq v3, v4
+    brif v5, block1, block2
+block1:
+    v6 = iconst.i32 1
+    return v6
+block2:
+    v7 = iconst.i32 0
+    return v7
+}
+; run: %brif_not_fcmp_ne_f64(0x1.0, 0x1.0p1) == 0
+; run: %brif_not_fcmp_ne_f64(0x1.0p1, 0x1.0p1) == 1
+; run: %brif_not_fcmp_ne_f64(0x1.8p1, 0x1.0p1) == 0
+; run: %brif_not_fcmp_ne_f64(+NaN, 0x1.0p1) == 0
+; run: %brif_not_fcmp_ne_f64(0x1.0p1, +NaN) == 0
+
+function %brif_not_fcmp_one_f64(f64, f64) -> i32 {
+block0(v0: f64, v1: f64):
+    v2 = fcmp one v0, v1
+    v3 = uextend.i32 v2
+    v4 = iconst.i32 0
+    v5 = icmp eq v3, v4
+    brif v5, block1, block2
+block1:
+    v6 = iconst.i32 1
+    return v6
+block2:
+    v7 = iconst.i32 0
+    return v7
+}
+; run: %brif_not_fcmp_one_f64(0x1.0, 0x1.0p1) == 0
+; run: %brif_not_fcmp_one_f64(0x1.0p1, 0x1.0p1) == 1
+; run: %brif_not_fcmp_one_f64(0x1.8p1, 0x1.0p1) == 0
+; run: %brif_not_fcmp_one_f64(+NaN, 0x1.0p1) == 1
+; run: %brif_not_fcmp_one_f64(0x1.0p1, +NaN) == 1
+
+function %brif_not_fcmp_ueq_f64(f64, f64) -> i32 {
+block0(v0: f64, v1: f64):
+    v2 = fcmp ueq v0, v1
+    v3 = uextend.i32 v2
+    v4 = iconst.i32 0
+    v5 = icmp eq v3, v4
+    brif v5, block1, block2
+block1:
+    v6 = iconst.i32 1
+    return v6
+block2:
+    v7 = iconst.i32 0
+    return v7
+}
+; run: %brif_not_fcmp_ueq_f64(0x1.0, 0x1.0p1) == 1
+; run: %brif_not_fcmp_ueq_f64(0x1.0p1, 0x1.0p1) == 0
+; run: %brif_not_fcmp_ueq_f64(0x1.8p1, 0x1.0p1) == 1
+; run: %brif_not_fcmp_ueq_f64(+NaN, 0x1.0p1) == 0
+; run: %brif_not_fcmp_ueq_f64(0x1.0p1, +NaN) == 0
+
+function %brif_not_fcmp_lt_f64(f64, f64) -> i32 {
+block0(v0: f64, v1: f64):
+    v2 = fcmp lt v0, v1
+    v3 = uextend.i32 v2
+    v4 = iconst.i32 0
+    v5 = icmp eq v3, v4
+    brif v5, block1, block2
+block1:
+    v6 = iconst.i32 1
+    return v6
+block2:
+    v7 = iconst.i32 0
+    return v7
+}
+; run: %brif_not_fcmp_lt_f64(0x1.0, 0x1.0p1) == 0
+; run: %brif_not_fcmp_lt_f64(0x1.0p1, 0x1.0p1) == 1
+; run: %brif_not_fcmp_lt_f64(0x1.8p1, 0x1.0p1) == 1
+; run: %brif_not_fcmp_lt_f64(+NaN, 0x1.0p1) == 1
+; run: %brif_not_fcmp_lt_f64(0x1.0p1, +NaN) == 1
+
+function %brif_not_fcmp_le_f64(f64, f64) -> i32 {
+block0(v0: f64, v1: f64):
+    v2 = fcmp le v0, v1
+    v3 = uextend.i32 v2
+    v4 = iconst.i32 0
+    v5 = icmp eq v3, v4
+    brif v5, block1, block2
+block1:
+    v6 = iconst.i32 1
+    return v6
+block2:
+    v7 = iconst.i32 0
+    return v7
+}
+; run: %brif_not_fcmp_le_f64(0x1.0, 0x1.0p1) == 0
+; run: %brif_not_fcmp_le_f64(0x1.0p1, 0x1.0p1) == 0
+; run: %brif_not_fcmp_le_f64(0x1.8p1, 0x1.0p1) == 1
+; run: %brif_not_fcmp_le_f64(+NaN, 0x1.0p1) == 1
+; run: %brif_not_fcmp_le_f64(0x1.0p1, +NaN) == 1
+
+function %brif_not_fcmp_gt_f64(f64, f64) -> i32 {
+block0(v0: f64, v1: f64):
+    v2 = fcmp gt v0, v1
+    v3 = uextend.i32 v2
+    v4 = iconst.i32 0
+    v5 = icmp eq v3, v4
+    brif v5, block1, block2
+block1:
+    v6 = iconst.i32 1
+    return v6
+block2:
+    v7 = iconst.i32 0
+    return v7
+}
+; run: %brif_not_fcmp_gt_f64(0x1.0, 0x1.0p1) == 1
+; run: %brif_not_fcmp_gt_f64(0x1.0p1, 0x1.0p1) == 1
+; run: %brif_not_fcmp_gt_f64(0x1.8p1, 0x1.0p1) == 0
+; run: %brif_not_fcmp_gt_f64(+NaN, 0x1.0p1) == 1
+; run: %brif_not_fcmp_gt_f64(0x1.0p1, +NaN) == 1
+
+function %brif_not_fcmp_ge_f64(f64, f64) -> i32 {
+block0(v0: f64, v1: f64):
+    v2 = fcmp ge v0, v1
+    v3 = uextend.i32 v2
+    v4 = iconst.i32 0
+    v5 = icmp eq v3, v4
+    brif v5, block1, block2
+block1:
+    v6 = iconst.i32 1
+    return v6
+block2:
+    v7 = iconst.i32 0
+    return v7
+}
+; run: %brif_not_fcmp_ge_f64(0x1.0, 0x1.0p1) == 1
+; run: %brif_not_fcmp_ge_f64(0x1.0p1, 0x1.0p1) == 0
+; run: %brif_not_fcmp_ge_f64(0x1.8p1, 0x1.0p1) == 0
+; run: %brif_not_fcmp_ge_f64(+NaN, 0x1.0p1) == 1
+; run: %brif_not_fcmp_ge_f64(0x1.0p1, +NaN) == 1
+
+function %brif_not_fcmp_ult_f64(f64, f64) -> i32 {
+block0(v0: f64, v1: f64):
+    v2 = fcmp ult v0, v1
+    v3 = uextend.i32 v2
+    v4 = iconst.i32 0
+    v5 = icmp eq v3, v4
+    brif v5, block1, block2
+block1:
+    v6 = iconst.i32 1
+    return v6
+block2:
+    v7 = iconst.i32 0
+    return v7
+}
+; run: %brif_not_fcmp_ult_f64(0x1.0, 0x1.0p1) == 0
+; run: %brif_not_fcmp_ult_f64(0x1.0p1, 0x1.0p1) == 1
+; run: %brif_not_fcmp_ult_f64(0x1.8p1, 0x1.0p1) == 1
+; run: %brif_not_fcmp_ult_f64(+NaN, 0x1.0p1) == 0
+; run: %brif_not_fcmp_ult_f64(0x1.0p1, +NaN) == 0
+
+function %brif_not_fcmp_ule_f64(f64, f64) -> i32 {
+block0(v0: f64, v1: f64):
+    v2 = fcmp ule v0, v1
+    v3 = uextend.i32 v2
+    v4 = iconst.i32 0
+    v5 = icmp eq v3, v4
+    brif v5, block1, block2
+block1:
+    v6 = iconst.i32 1
+    return v6
+block2:
+    v7 = iconst.i32 0
+    return v7
+}
+; run: %brif_not_fcmp_ule_f64(0x1.0, 0x1.0p1) == 0
+; run: %brif_not_fcmp_ule_f64(0x1.0p1, 0x1.0p1) == 0
+; run: %brif_not_fcmp_ule_f64(0x1.8p1, 0x1.0p1) == 1
+; run: %brif_not_fcmp_ule_f64(+NaN, 0x1.0p1) == 0
+; run: %brif_not_fcmp_ule_f64(0x1.0p1, +NaN) == 0
+
+function %brif_not_fcmp_ugt_f64(f64, f64) -> i32 {
+block0(v0: f64, v1: f64):
+    v2 = fcmp ugt v0, v1
+    v3 = uextend.i32 v2
+    v4 = iconst.i32 0
+    v5 = icmp eq v3, v4
+    brif v5, block1, block2
+block1:
+    v6 = iconst.i32 1
+    return v6
+block2:
+    v7 = iconst.i32 0
+    return v7
+}
+; run: %brif_not_fcmp_ugt_f64(0x1.0, 0x1.0p1) == 1
+; run: %brif_not_fcmp_ugt_f64(0x1.0p1, 0x1.0p1) == 1
+; run: %brif_not_fcmp_ugt_f64(0x1.8p1, 0x1.0p1) == 0
+; run: %brif_not_fcmp_ugt_f64(+NaN, 0x1.0p1) == 0
+; run: %brif_not_fcmp_ugt_f64(0x1.0p1, +NaN) == 0
+
+function %brif_not_fcmp_uge_f64(f64, f64) -> i32 {
+block0(v0: f64, v1: f64):
+    v2 = fcmp uge v0, v1
+    v3 = uextend.i32 v2
+    v4 = iconst.i32 0
+    v5 = icmp eq v3, v4
+    brif v5, block1, block2
+block1:
+    v6 = iconst.i32 1
+    return v6
+block2:
+    v7 = iconst.i32 0
+    return v7
+}
+; run: %brif_not_fcmp_uge_f64(0x1.0, 0x1.0p1) == 1
+; run: %brif_not_fcmp_uge_f64(0x1.0p1, 0x1.0p1) == 0
+; run: %brif_not_fcmp_uge_f64(0x1.8p1, 0x1.0p1) == 0
+; run: %brif_not_fcmp_uge_f64(+NaN, 0x1.0p1) == 0
+; run: %brif_not_fcmp_uge_f64(0x1.0p1, +NaN) == 0

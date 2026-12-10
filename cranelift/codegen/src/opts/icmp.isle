@@ -79,6 +79,27 @@
                       (iconst_u _ 1)))
       (subsume inner))
 
+;; Likewise for scalar fcmp. The complement keeps the unordered case, e.g.
+;; eq(fcmp(gt, x, y), 0) == fcmp(ule, x, y), which is true if either operand
+;; is NaN. Wasm's `br_if (i32.eqz (f64.gt x y))` produces this shape.
+;; eq(fcmp(ty, cc, x, y), 0) == fcmp(ty, cc_complement, x, y)
+(rule (simplify (eq _
+                      (uextend_maybe _ (fcmp ty @ (ty_scalar_float _) cc x y))
+                      (all_zero _)))
+      (subsume (fcmp ty (floatcc_complement cc) x y)))
+
+;; ne(fcmp(ty, cc, x, y), 1) == fcmp(ty, cc_complement, x, y)
+(rule (simplify (ne _
+                      (uextend_maybe _ (fcmp ty @ (ty_scalar_float _) cc x y))
+                      (iconst_u _ 1)))
+      (subsume (fcmp ty (floatcc_complement cc) x y)))
+
+;; eq(fcmp(ty, cc, x, y), 1) == fcmp(ty, cc, x, y)
+(rule (simplify (eq _
+                      (uextend_maybe _ inner @ (fcmp _ _ _ _))
+                      (iconst_u _ 1)))
+      (subsume inner))
+
 ;; Optimize select-of-uextend-of-icmp to select-of-icmp, because
 ;; select can take an I8 condition too.
 (rule (simplify

@@ -2856,3 +2856,68 @@ block0(v0: i32):
 ;     return v4
 ; }
 
+;; The negation of a float comparison is the complemented comparison, which
+;; includes the unordered case: `!(x > y)` is `x ule y`.
+function %eq_zero_of_fcmp(f64, f64) -> i8 fast {
+block0(v0: f64, v1: f64):
+    v2 = fcmp gt v0, v1
+    v3 = uextend.i32 v2
+    v4 = iconst.i32 0
+    v5 = icmp eq v3, v4
+    return v5
+}
+
+; function %eq_zero_of_fcmp(f64, f64) -> i8 fast {
+; block0(v0: f64, v1: f64):
+;     v8 = fcmp ule v0, v1
+;     return v8
+; }
+
+function %ne_one_of_fcmp(f32, f32) -> i8 fast {
+block0(v0: f32, v1: f32):
+    v2 = fcmp ult v0, v1
+    v3 = iconst.i8 1
+    v4 = icmp ne v2, v3
+    return v4
+}
+
+; function %ne_one_of_fcmp(f32, f32) -> i8 fast {
+; block0(v0: f32, v1: f32):
+;     v5 = fcmp ge v0, v1
+;     return v5
+; }
+
+function %eq_one_of_fcmp(f64, f64) -> i8 fast {
+block0(v0: f64, v1: f64):
+    v2 = fcmp one v0, v1
+    v3 = uextend.i32 v2
+    v4 = iconst.i32 1
+    v5 = icmp eq v3, v4
+    return v5
+}
+
+; function %eq_one_of_fcmp(f64, f64) -> i8 fast {
+; block0(v0: f64, v1: f64):
+;     v2 = fcmp one v0, v1
+;     return v2
+; }
+
+;; Vector comparisons are left alone: not every backend lowers every
+;; complemented vector condition.
+function %eq_zero_of_fcmp_vector(f32x4, f32x4) -> i32x4 fast {
+block0(v0: f32x4, v1: f32x4):
+    v2 = fcmp one v0, v1
+    v3 = vconst.i32x4 0x00
+    v4 = icmp eq v2, v3
+    return v4
+}
+
+; function %eq_zero_of_fcmp_vector(f32x4, f32x4) -> i32x4 fast {
+;     const0 = 0x00000000000000000000000000000000
+;
+; block0(v0: f32x4, v1: f32x4):
+;     v2 = fcmp one v0, v1
+;     v3 = vconst.i32x4 const0
+;     v4 = icmp eq v2, v3  ; v3 = const0
+;     return v4
+; }

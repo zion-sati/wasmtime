@@ -1,0 +1,81 @@
+test compile precise-output
+set opt_level=speed
+target aarch64
+
+;; Wasm's `br_if (i32.eqz (f64.gt x y))` branches on the complemented
+;; comparison (`ule`, true when either operand is NaN), not on a
+;; materialized boolean.
+function %brif_not_fcmp_gt(f64, f64) -> i32 {
+block0(v0: f64, v1: f64):
+    v2 = fcmp gt v0, v1
+    v3 = uextend.i32 v2
+    v4 = iconst.i32 0
+    v5 = icmp eq v3, v4
+    brif v5, block1, block2
+block1:
+    v6 = iconst.i32 1
+    return v6
+block2:
+    v7 = iconst.i32 2
+    return v7
+}
+
+; VCode:
+; block0:
+;   fcmp d0, d1
+;   b.le label2 ; b label1
+; block1:
+;   movz w0, #2
+;   ret
+; block2:
+;   movz w0, #1
+;   ret
+;
+; Disassembled:
+; block0: ; offset 0x0
+;   fcmp d0, d1
+;   b.le #0x10
+; block1: ; offset 0x8
+;   mov w0, #2
+;   ret
+; block2: ; offset 0x10
+;   mov w0, #1
+;   ret
+
+function %brif_not_fcmp_eq(f32, f32) -> i32 {
+block0(v0: f32, v1: f32):
+    v2 = fcmp eq v0, v1
+    v3 = uextend.i32 v2
+    v4 = iconst.i32 0
+    v5 = icmp eq v3, v4
+    brif v5, block1, block2
+block1:
+    v6 = iconst.i32 1
+    return v6
+block2:
+    v7 = iconst.i32 2
+    return v7
+}
+
+; VCode:
+; block0:
+;   fcmp s0, s1
+;   b.ne label2 ; b label1
+; block1:
+;   movz w0, #2
+;   ret
+; block2:
+;   movz w0, #1
+;   ret
+;
+; Disassembled:
+; block0: ; offset 0x0
+;   fcmp s0, s1
+;   b.ne #0x10
+; block1: ; offset 0x8
+;   mov w0, #2
+;   ret
+; block2: ; offset 0x10
+;   mov w0, #1
+;   ret
+
