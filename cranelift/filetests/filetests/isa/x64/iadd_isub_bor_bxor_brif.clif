@@ -718,3 +718,161 @@ block2:
 ;   popq %rbp
 ;   retq
 
+
+;; An `iadd` with an operand shifted left by at most 3 is a single `lea`, so
+;; it is tested instead: using the flags of the `add` would take a separate
+;; `shl` and `add`.
+function %iadd_shifted_rhs_brif_i32(i32, i32) -> i32 {
+block0(v0: i32, v1: i32):
+  v2 = iconst.i32 2
+  v3 = ishl v1, v2
+  v4 = iadd v0, v3
+  brif v4, block1, block2
+
+block1:
+  return v4
+
+block2:
+  v5 = iconst.i32 2
+  return v5
+}
+
+; VCode:
+;   pushq %rbp
+;   movq %rsp, %rbp
+; block0:
+;   leal (%rdi, %rsi, 4), %eax
+;   testl %eax, %eax
+;   jnz     label2; j label1
+; block1:
+;   movl $0x2, %eax
+;   movq %rbp, %rsp
+;   popq %rbp
+;   retq
+; block2:
+;   movq %rbp, %rsp
+;   popq %rbp
+;   retq
+;
+; Disassembled:
+; block0: ; offset 0x0
+;   pushq %rbp
+;   movq %rsp, %rbp
+; block1: ; offset 0x4
+;   leal (%rdi, %rsi, 4), %eax
+;   testl %eax, %eax
+;   jne 0x19
+; block2: ; offset 0xf
+;   movl $2, %eax
+;   movq %rbp, %rsp
+;   popq %rbp
+;   retq
+; block3: ; offset 0x19
+;   movq %rbp, %rsp
+;   popq %rbp
+;   retq
+
+function %iadd_shifted_lhs_brif_i64(i64, i64) -> i64 {
+block0(v0: i64, v1: i64):
+  v2 = iconst.i64 3
+  v3 = ishl v1, v2
+  v4 = iadd v3, v0
+  brif v4, block1, block2
+
+block1:
+  return v4
+
+block2:
+  v5 = iconst.i64 2
+  return v5
+}
+
+; VCode:
+;   pushq %rbp
+;   movq %rsp, %rbp
+; block0:
+;   leaq (%rdi, %rsi, 8), %rax
+;   testq %rax, %rax
+;   jnz     label2; j label1
+; block1:
+;   movl $0x2, %eax
+;   movq %rbp, %rsp
+;   popq %rbp
+;   retq
+; block2:
+;   movq %rbp, %rsp
+;   popq %rbp
+;   retq
+;
+; Disassembled:
+; block0: ; offset 0x0
+;   pushq %rbp
+;   movq %rsp, %rbp
+; block1: ; offset 0x4
+;   leaq (%rdi, %rsi, 8), %rax
+;   testq %rax, %rax
+;   jne 0x1b
+; block2: ; offset 0x11
+;   movl $2, %eax
+;   movq %rbp, %rsp
+;   popq %rbp
+;   retq
+; block3: ; offset 0x1b
+;   movq %rbp, %rsp
+;   popq %rbp
+;   retq
+
+;; A shift by more than 3 does not fit in a `lea`, so the flags of the `add`
+;; are still used.
+function %iadd_shifted_by_4_brif_i32(i32, i32) -> i32 {
+block0(v0: i32, v1: i32):
+  v2 = iconst.i32 4
+  v3 = ishl v1, v2
+  v4 = iadd v0, v3
+  brif v4, block1, block2
+
+block1:
+  return v4
+
+block2:
+  v5 = iconst.i32 2
+  return v5
+}
+
+; VCode:
+;   pushq %rbp
+;   movq %rsp, %rbp
+; block0:
+;   shll $0x4, %esi
+;   movq %rdi, %rax
+;   addl %esi, %eax
+;   jnz     label2; j label1
+; block1:
+;   movl $0x2, %eax
+;   movq %rbp, %rsp
+;   popq %rbp
+;   retq
+; block2:
+;   movq %rbp, %rsp
+;   popq %rbp
+;   retq
+;
+; Disassembled:
+; block0: ; offset 0x0
+;   pushq %rbp
+;   movq %rsp, %rbp
+; block1: ; offset 0x4
+;   shll $4, %esi
+;   movq %rdi, %rax
+;   addl %esi, %eax
+;   jne 0x1c
+; block2: ; offset 0x12
+;   movl $2, %eax
+;   movq %rbp, %rsp
+;   popq %rbp
+;   retq
+; block3: ; offset 0x1c
+;   movq %rbp, %rsp
+;   popq %rbp
+;   retq
+

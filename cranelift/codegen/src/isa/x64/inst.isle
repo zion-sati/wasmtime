@@ -3984,7 +3984,7 @@
 ;; zero/nonzero conditions are produced: OF and CF after an `add` or `sub`
 ;; differ from those of a `test` of the result.
 (rule 2 (is_nonzero val @ (iadd (ty_int (ty_32_or_64 ty)) x y))
-      (is_nonzero_with_flags (x64_add_with_flags_paired ty x y) val))
+      (is_nonzero_iadd ty val x y))
 (rule 2 (is_nonzero val @ (isub (ty_int (ty_32_or_64 ty)) x y))
       (is_nonzero_with_flags (x64_sub_with_flags_paired ty x y) val))
 (rule 2 (is_nonzero val @ (bor (ty_int (ty_32_or_64 ty)) x y))
@@ -3995,6 +3995,19 @@
 (decl is_nonzero_with_flags (ProducesFlags Value) CondResult)
 (rule (is_nonzero_with_flags producer val)
       (CondResult.CC (produces_flags_opportunistic_def producer val) (CC.NZ)))
+
+;; An `iadd` with an operand shifted left by at most 3 is a single `lea`, so a
+;; `test` of its result is shorter than the separate `shl` and `add`, and the
+;; copies of their operands, that using the flags of the `add` would take.
+(decl is_nonzero_iadd (Type Value Value Value) CondResult)
+(rule 0 (is_nonzero_iadd ty val x y)
+      (is_nonzero_with_flags (x64_add_with_flags_paired ty x y) val))
+(rule 1 (is_nonzero_iadd ty val _ (ishl _ _ (iconst _ (uimm8 shift))))
+      (if-let true (u32_lt_eq shift 3))
+      (let ((gpr Gpr val)) (CondResult.CC (x64_test ty gpr gpr) (CC.NZ))))
+(rule 2 (is_nonzero_iadd ty val (ishl _ _ (iconst _ (uimm8 shift))) _)
+      (if-let true (u32_lt_eq shift 3))
+      (let ((gpr Gpr val)) (CondResult.CC (x64_test ty gpr gpr) (CC.NZ))))
 
 ;; Using the flags output of `uadd_overflow`, `usub_overflow`, `sadd_overflow`
 ;; or `ssub_overflow` can produce a `CC` and give an opportunistic def of the
