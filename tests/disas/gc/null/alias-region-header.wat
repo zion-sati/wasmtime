@@ -67,8 +67,7 @@
 ;;                                 block2:
 ;;                                     v107 = iconst.i32 -1342177264
 ;; @002d                               v24 = load.i64 notrap aligned readonly can_move region5 v18+24
-;; @002d                               v113 = band.i32 v13, v106  ; v106 = -8
-;; @002d                               v114 = uextend.i64 v113
+;; @002d                               v114 = uextend.i64 v15
 ;; @002d                               v26 = iadd v24, v114
 ;; @002d                               store user2 region8 v107, v26  ; v107 = -1342177264
 ;; @002d                               v29 = load.i64 notrap aligned readonly can_move region6 v0+40
@@ -79,7 +78,7 @@
 ;; @002d                               v31 = iconst.i64 8
 ;; @002d                               v32 = iadd v26, v31  ; v31 = 8
 ;; @002d                               store user2 little region10 v4, v32  ; v4 = 1
-;; @0030                               trapz v113, user16
+;; @0030                               trapz.i32 v15, user16
 ;;                                     v91 = load.i32 notrap aligned region13 v92
 ;; @0036                               trapz v91, user16
 ;; @0036                               v41 = uextend.i64 v91

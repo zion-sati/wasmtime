@@ -114,8 +114,7 @@
 ;; @004a                               jump block3
 ;;
 ;;                                 block3:
-;; @004a                               v68 = iadd.i64 v7, v8  ; v8 = 32
-;; @004a                               store.i32 user2 little region4 v3, v68
+;; @004a                               store.i32 user2 little region4 v3, v9
 ;; @004a                               v69 = iconst.i32 1
 ;; @004a                               v70 = band.i32 v10, v69  ; v69 = 1
 ;; @004a                               v71 = iconst.i32 0
@@ -141,8 +140,7 @@
 ;;                                 block6:
 ;; @004a                               v45 = iconst.i64 -1
 ;; @004a                               v46 = iadd.i64 v44, v45  ; v45 = -1
-;; @004a                               v75 = iadd.i64 v41, v73  ; v73 = 8
-;; @004a                               store user2 region5 v46, v75
+;; @004a                               store user2 region5 v46, v43
 ;; @004a                               jump block7
 ;;
 ;;                                 block7:

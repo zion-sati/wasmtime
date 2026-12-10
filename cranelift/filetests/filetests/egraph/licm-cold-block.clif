@@ -58,8 +58,7 @@ block4:
 ;     brif v13, block1(v15), block4
 ;
 ; block4:
-;     v16 = iadd.i64 v10, v14  ; v14 = 1
-;     return v16
+;     return v15
 ; }
 
 ;; Same as above, but `block2` is not cold, so its loop-invariant values are
@@ -116,8 +115,7 @@ block4:
 ;     brif v13, block1(v15), block4
 ;
 ; block4:
-;     v16 = iadd.i64 v10, v14  ; v14 = 1
-;     return v16
+;     return v15
 ; }
 
 ;; A cold block in an inner loop: `v6` is invariant in both loops but is
@@ -178,13 +176,11 @@ block6:
 ;     brif v11, block2(v14), block5
 ;
 ; block5:
-;     v15 = iadd.i64 v8, v13  ; v13 = 1
-;     v16 = icmp ult v15, v1
-;     brif v16, block1(v15), block6
+;     v16 = icmp.i64 ult v14, v1
+;     brif v16, block1(v14), block6
 ;
 ; block6:
-;     v17 = iadd.i64 v8, v13  ; v13 = 1
-;     return v17
+;     return v14
 ; }
 
 ;; A cold loop header: `v4` is loop invariant but is not hoisted into the
@@ -324,6 +320,5 @@ block4:
 ;     brif v12, block1(v14), block4
 ;
 ; block4:
-;     v15 = iadd.i64 v9, v13  ; v13 = 1
-;     return v15
+;     return v14
 ; }

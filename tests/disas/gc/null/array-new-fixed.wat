@@ -47,8 +47,7 @@
 ;;                                 block2:
 ;;                                     v149 = iconst.i32 -1476394968
 ;; @0025                               v32 = load.i64 notrap aligned readonly can_move region5 v26+24
-;; @0025                               v242 = band.i32 v21, v148  ; v148 = -8
-;; @0025                               v243 = uextend.i64 v242
+;; @0025                               v243 = uextend.i64 v23
 ;; @0025                               v34 = iadd v32, v243
 ;; @0025                               store user2 region8 v149, v34  ; v149 = -1476394968
 ;; @0025                               v37 = load.i64 notrap aligned readonly can_move region6 v0+40
@@ -59,9 +58,9 @@
 ;; @0025                               v8 = iconst.i64 8
 ;; @0025                               v40 = iadd v34, v8  ; v8 = 8
 ;; @0025                               store user2 region10 v5, v40  ; v5 = 3
-;; @0025                               trapz v242, user16
+;; @0025                               trapz.i32 v23, user16
 ;;                                     v244 = iconst.i32 40
-;; @0025                               v61 = uadd_overflow_trap v242, v244, user2  ; v244 = 40
+;; @0025                               v61 = uadd_overflow_trap.i32 v23, v244, user2  ; v244 = 40
 ;; @0025                               v64 = uextend.i64 v61
 ;; @0025                               v67 = iadd v32, v64
 ;;                                     v126 = iconst.i64 24
@@ -80,6 +79,5 @@
 ;; @0025                               jump block2
 ;;
 ;;                                 block1:
-;; @0025                               v245 = band.i32 v21, v148  ; v148 = -8
-;; @0029                               return v245
+;; @0029                               return v23
 ;; }

@@ -169,8 +169,7 @@
 ;;                                 block6:
 ;; @003b                               v40 = iconst.i64 -1
 ;; @003b                               v41 = iadd.i64 v39, v40  ; v40 = -1
-;; @003b                               v72 = iadd.i64 v36, v70  ; v70 = 8
-;; @003b                               store user2 region5 v41, v72
+;; @003b                               store user2 region5 v41, v38
 ;; @003b                               jump block7
 ;;
 ;;                                 block7:

@@ -64,7 +64,6 @@
 ;; @0028                               jump block1
 ;;
 ;;                                 block1:
-;;                                     v20 = iadd.i32 v2, v8  ; v8 = 42
-;; @0028                               store notrap region2 v20, v9
-;; @0028                               return v20
+;; @0028                               store.i32 notrap region2 v18, v9
+;; @0028                               return v18
 ;; }

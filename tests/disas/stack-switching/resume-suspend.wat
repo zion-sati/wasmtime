@@ -116,25 +116,23 @@
 ;; @003b                               brif v51, block8, block9
 ;;
 ;;                                 block8 cold:
-;; @003b                               v88 = iadd.i64 v6, v28  ; v28 = 168
-;; @003b                               v54 = load.i64 notrap aligned region4 v88+8
+;; @003b                               v54 = load.i64 notrap aligned region4 v29+8
 ;; @003b                               v55 = load.i32 notrap aligned region6 v54
 ;; @003b                               v89 = iconst.i32 0
-;; @003b                               store notrap aligned region4 v89, v88  ; v89 = 0
-;; @003b                               store notrap aligned region8 v89, v88+4  ; v89 = 0
+;; @003b                               store notrap aligned region4 v89, v29  ; v89 = 0
+;; @003b                               store notrap aligned region8 v89, v29+4  ; v89 = 0
 ;; @003b                               v90 = iconst.i64 0
-;; @003b                               store notrap aligned region4 v90, v88+8  ; v90 = 0
+;; @003b                               store notrap aligned region4 v90, v29+8  ; v90 = 0
 ;; @003b                               v59 = call fn0(v0, v55)
 ;; @003b                               trap user12
 ;;
 ;;                                 block9:
-;; @003b                               v85 = iadd.i64 v6, v28  ; v28 = 168
-;; @003b                               v62 = load.i64 notrap aligned region4 v85+8
+;; @003b                               v62 = load.i64 notrap aligned region4 v29+8
 ;; @003b                               v86 = iconst.i32 0
-;; @003b                               store notrap aligned region4 v86, v85  ; v86 = 0
-;; @003b                               store notrap aligned region8 v86, v85+4  ; v86 = 0
+;; @003b                               store notrap aligned region4 v86, v29  ; v86 = 0
+;; @003b                               store notrap aligned region8 v86, v29+4  ; v86 = 0
 ;; @003b                               v87 = iconst.i64 0
-;; @003b                               store notrap aligned region4 v87, v85+8  ; v87 = 0
+;; @003b                               store notrap aligned region4 v87, v29+8  ; v87 = 0
 ;; @003d                               jump block1
 ;;
 ;;                                 block1:

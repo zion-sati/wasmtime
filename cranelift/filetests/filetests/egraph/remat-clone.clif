@@ -50,7 +50,8 @@ block4:
 ; }
 
 ;; Cloning must also preserve rematerialization for non-constant instructions,
-;; even without loops. The clone in block2 should be rematerialized in block3.
+;; even without loops. The clone in block2 should be rematerialized in block3,
+;; where `v1` is live anyway.
 function %bnot(i64, i64, i64) -> i64 {
 block0(v0: i64, v1: i64, v2: i64):
     v3 = bnot v1
@@ -64,6 +65,7 @@ block2:
     jump block3
 
 block3:
+    store v1, v2+8
     return v3
 }
 
@@ -81,6 +83,7 @@ block3:
 ;     jump block3
 ;
 ; block3:
+;     store.i64 v1, v2+8
 ;     v5 = bnot.i64 v1
 ;     return v5
 ; }

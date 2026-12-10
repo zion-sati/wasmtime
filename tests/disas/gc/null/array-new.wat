@@ -60,8 +60,7 @@
 ;; @0022                               v33 = iconst.i32 -1476395008
 ;;                                     v103 = bor.i32 v11, v33  ; v33 = -1476395008
 ;; @0022                               v30 = load.i64 notrap aligned readonly can_move region5 v24+24
-;; @0022                               v122 = band.i32 v19, v102  ; v102 = -8
-;; @0022                               v123 = uextend.i64 v122
+;; @0022                               v123 = uextend.i64 v21
 ;; @0022                               v32 = iadd v30, v123
 ;; @0022                               store user2 region8 v103, v32
 ;; @0022                               v35 = load.i64 notrap aligned readonly can_move region6 v0+40
@@ -71,7 +70,7 @@
 ;; @0022                               v6 = iconst.i64 8
 ;; @0022                               v38 = iadd v32, v6  ; v6 = 8
 ;; @0022                               store.i32 user2 region10 v3, v38
-;; @0022                               trapz v122, user16
+;; @0022                               trapz.i32 v21, user16
 ;; @0022                               v74 = load.i64 notrap aligned region4 v24+32
 ;; @0022                               v58 = iconst.i64 16
 ;; @0022                               v59 = iadd v32, v58  ; v58 = 16
@@ -100,6 +99,5 @@
 ;; @0022                               jump block2
 ;;
 ;;                                 block1:
-;; @0022                               v126 = band.i32 v19, v102  ; v102 = -8
-;; @0025                               return v126
+;; @0025                               return v21
 ;; }

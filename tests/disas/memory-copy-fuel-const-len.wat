@@ -38,8 +38,7 @@
 ;; @0023                               brif v9, block2, block3(v7)
 ;;
 ;;                                 block2 cold:
-;; @0023                               v66 = iadd.i64 v5, v6  ; v6 = 1
-;; @0023                               store notrap aligned region2 v66, v4
+;; @0023                               store.i64 notrap aligned region2 v7, v4
 ;; @0023                               v11 = call fn0(v0)
 ;; @0023                               v13 = load.i64 notrap aligned region2 v4
 ;; @0023                               jump block3(v13)
@@ -97,8 +96,7 @@
 ;; @0030                               brif v8, block2, block3(v6)
 ;;
 ;;                                 block2 cold:
-;; @0030                               v47 = iadd.i64 v4, v5  ; v5 = 1
-;; @0030                               store notrap aligned region2 v47, v3
+;; @0030                               store.i64 notrap aligned region2 v6, v3
 ;; @0030                               v10 = call fn0(v0)
 ;; @0030                               v12 = load.i64 notrap aligned region2 v3
 ;; @0030                               jump block3(v12)
@@ -151,8 +149,7 @@
 ;; @003d                               brif v8, block2, block3(v6)
 ;;
 ;;                                 block2 cold:
-;; @003d                               v54 = iadd.i64 v4, v5  ; v5 = 1
-;; @003d                               store notrap aligned region2 v54, v3
+;; @003d                               store.i64 notrap aligned region2 v6, v3
 ;; @003d                               v10 = call fn0(v0)
 ;; @003d                               v12 = load.i64 notrap aligned region2 v3
 ;; @003d                               jump block3(v12)
@@ -177,8 +174,7 @@
 ;; @0045                               brif v58, block4, block5(v35)
 ;;
 ;;                                 block4 cold:
-;; @0045                               v59 = iadd.i64 v33, v34  ; v34 = 4100
-;; @0045                               store notrap aligned region2 v59, v3
+;; @0045                               store.i64 notrap aligned region2 v35, v3
 ;; @0045                               v39 = call fn0(v0)
 ;; @0045                               v41 = load.i64 notrap aligned region2 v3
 ;; @0045                               jump block5(v41)

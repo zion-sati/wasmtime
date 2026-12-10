@@ -42,8 +42,7 @@
 ;; @0020                               brif v12, block2, block3(v10)
 ;;
 ;;                                 block2 cold:
-;; @0020                               v180 = iadd.i64 v8, v9  ; v9 = 1
-;; @0020                               store notrap aligned region2 v180, v7
+;; @0020                               store.i64 notrap aligned region2 v10, v7
 ;; @0020                               v14 = call fn0(v0), stack_map=[i32 @ ss0+0, i32 @ ss1+0]
 ;; @0020                               v16 = load.i64 notrap aligned region2 v7
 ;; @0020                               jump block3(v16)

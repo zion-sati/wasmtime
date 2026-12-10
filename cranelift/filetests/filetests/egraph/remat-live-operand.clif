@@ -1,0 +1,119 @@
+test optimize precise-output
+set opt_level=speed
+target x86_64
+
+;; `v3 = isub v1, 16` is hoisted out of the loop. Rematerializing it in the
+;; loop and after it would only keep `v1` live instead of `v3`, at the cost of
+;; recomputing it on every iteration, so the hoisted value is used instead.
+function %remat_operand_not_live(i32, i32) -> i32 {
+block0(v0: i32, v1: i32):
+    v2 = iconst.i32 16
+    v3 = isub v1, v2
+    v4 = iconst.i32 0
+    jump block1(v4)
+
+block1(v5: i32):
+    v6 = iadd v5, v2
+    v7 = icmp ult v6, v3
+    brif v7, block1(v6), block2
+
+block2:
+    return v3
+}
+
+; function %remat_operand_not_live(i32, i32) -> i32 fast {
+; block0(v0: i32, v1: i32):
+;     v4 = iconst.i32 0
+;     v2 = iconst.i32 16
+;     v3 = isub v1, v2  ; v2 = 16
+;     jump block1(v4)  ; v4 = 0
+;
+; block1(v5: i32):
+;     v8 = iconst.i32 16
+;     v9 = iadd v5, v8  ; v8 = 16
+;     v11 = icmp ult v9, v3
+;     brif v11, block1(v9), block2
+;
+; block2:
+;     return v3
+; }
+
+;; Here `v1` is live in the loop anyway, so rematerializing `v3` there saves
+;; the register that `v3` would need.
+function %remat_operand_live(i32, i32) -> i32 {
+block0(v0: i32, v1: i32):
+    v2 = iconst.i32 16
+    v3 = isub v1, v2
+    v4 = iconst.i32 0
+    jump block1(v4)
+
+block1(v5: i32):
+    v6 = iadd v5, v1
+    v7 = icmp ult v6, v3
+    brif v7, block1(v6), block2
+
+block2:
+    return v6
+}
+
+; function %remat_operand_live(i32, i32) -> i32 fast {
+; block0(v0: i32, v1: i32):
+;     v4 = iconst.i32 0
+;     v2 = iconst.i32 16
+;     v3 = isub v1, v2  ; v2 = 16
+;     jump block1(v4)  ; v4 = 0
+;
+; block1(v5: i32):
+;     v6 = iadd v5, v1
+;     v8 = isub.i32 v1, v2  ; v2 = 16
+;     v9 = icmp ult v6, v8
+;     brif v9, block1(v6), block2
+;
+; block2:
+;     return v6
+; }
+
+;; Two values computed from `v1` are used in the loop. Keeping `v1` live in
+;; their place saves a register, so both stay rematerialized.
+function %remat_two_values_of_one_operand(i32, i32) -> i32 {
+block0(v0: i32, v1: i32):
+    v2 = iconst.i32 16
+    v3 = isub v1, v2
+    v4 = iconst.i32 32
+    v5 = isub v1, v4
+    v6 = iconst.i32 0
+    jump block1(v6)
+
+block1(v7: i32):
+    v8 = iadd v7, v2
+    v9 = icmp ult v8, v3
+    v10 = icmp ult v8, v5
+    v11 = band v9, v10
+    brif v11, block1(v8), block2
+
+block2:
+    return v8
+}
+
+; function %remat_two_values_of_one_operand(i32, i32) -> i32 fast {
+; block0(v0: i32, v1: i32):
+;     v6 = iconst.i32 0
+;     v2 = iconst.i32 16
+;     v3 = isub v1, v2  ; v2 = 16
+;     v4 = iconst.i32 32
+;     v5 = isub v1, v4  ; v4 = 32
+;     jump block1(v6)  ; v6 = 0
+;
+; block1(v7: i32):
+;     v12 = iconst.i32 16
+;     v13 = iadd v7, v12  ; v12 = 16
+;     v14 = isub.i32 v1, v2  ; v2 = 16
+;     v15 = icmp ult v13, v14
+;     v16 = isub.i32 v1, v4  ; v4 = 32
+;     v17 = icmp ult v13, v16
+;     v11 = band v15, v17
+;     brif v11, block1(v13), block2
+;
+; block2:
+;     return v13
+; }

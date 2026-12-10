@@ -104,8 +104,7 @@
 ;; @0034                               jump block2
 ;;
 ;;                                 block2:
-;; @0038                               v35 = iadd.i64 v6, v34  ; v34 = 8
-;; @0038                               v12 = load.i64 user6 aligned region3 v35
+;; @0038                               v12 = load.i64 user6 aligned region3 v9
 ;; @0038                               v36 = iconst.i64 -2
 ;; @0038                               v37 = band v12, v36  ; v36 = -2
 ;; @0038                               brif v12, block5(v37), block4

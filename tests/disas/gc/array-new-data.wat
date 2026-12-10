@@ -145,8 +145,7 @@
 ;; @0025                               v155 = load.i64 notrap aligned readonly can_move region7 v0+40
 ;; @0025                               v156 = load.i32 notrap aligned readonly can_move region8 v155
 ;; @0025                               store user2 region11 v156, v50+4
-;; @0025                               v157 = band.i64 v31, v30  ; v30 = -16
-;; @0025                               istore32 user2 region12 v157, v50+8
+;; @0025                               istore32.i64 user2 region12 v32, v50+8
 ;; @0025                               jump block4(v26, v50)
 ;;
 ;;                                 block3 cold:

@@ -5,6 +5,7 @@ use super::Stats;
 use super::cost::Cost;
 use crate::ctxhash::NullCtx;
 use crate::dominator_tree::DominatorTree;
+use crate::flowgraph::ControlFlowGraph;
 use crate::hash_map::Entry as HashEntry;
 use crate::inst_predicates::is_pure_for_egraph;
 use crate::ir::{Block, Function, Inst, Value, ValueDef};
@@ -14,12 +15,16 @@ use crate::trace;
 use crate::{FxHashMap, FxHashSet};
 use alloc::vec::Vec;
 use cranelift_control::ControlPlane;
-use cranelift_entity::{EntitySet, SecondaryMap, packed_option::ReservedValue};
+use cranelift_entity::{
+    EntitySet, SecondaryMap,
+    packed_option::{PackedOption, ReservedValue},
+};
 use smallvec::{SmallVec, smallvec};
 
 pub(crate) struct Elaborator<'a> {
     func: &'a mut Function,
     domtree: &'a DominatorTree,
+    cfg: &'a ControlFlowGraph,
     loop_analysis: &'a LoopAnalysis,
     /// Map from Value that is produced by a pure Inst (and was thus
     /// not in the side-effecting skeleton) to the value produced by
@@ -88,6 +93,14 @@ pub(crate) struct Elaborator<'a> {
     block_stack: Vec<BlockStackEntry>,
     /// Copies of values that have been rematerialized.
     remat_copies: FxHashMap<(Block, Value), Value>,
+    /// The same copies, in the order they were made.
+    remat_copy_list: Vec<RematCopy>,
+    /// The blocks in which elaboration placed uses of each value, other
+    /// than in rematerialized copies. A value's entry is only added when it
+    /// differs from the last block recorded for that value.
+    value_uses: Vec<(Value, Block)>,
+    /// The last block recorded in `value_uses` for each value.
+    last_use_block: SecondaryMap<Value, PackedOption<Block>>,
     /// Stats for various events during egraph processing, to help
     /// with optimization of this infrastructure.
     stats: &'a mut Stats,
@@ -122,6 +135,27 @@ impl Ord for BestEntry {
             self.1.cmp(&other.1).reverse()
         })
     }
+}
+
+/// A rematerialized copy of a value, placed in a block other than the one
+/// where the value was elaborated.
+#[derive(Clone, Copy, Debug)]
+struct RematCopy {
+    /// The copy.
+    inst: Inst,
+    /// The block the copy was placed in.
+    block: Block,
+    /// The elaborated value it copies; it dominates `block`.
+    original: Value,
+}
+
+/// A value that rematerialized copies use as their one computed argument.
+struct CopiedArg {
+    arg: Value,
+    /// The copies, as indices into `remat_copy_list`.
+    copies: SmallVec<[usize; 4]>,
+    /// The blocks that use `arg`, other than in a copy.
+    use_blocks: SmallVec<[Block; 4]>,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -179,6 +213,7 @@ impl<'a> Elaborator<'a> {
     pub(crate) fn new(
         func: &'a mut Function,
         domtree: &'a DominatorTree,
+        cfg: &'a ControlFlowGraph,
         loop_analysis: &'a LoopAnalysis,
         remat_values: &'a FxHashSet<Value>,
         stats: &'a mut Stats,
@@ -192,6 +227,7 @@ impl<'a> Elaborator<'a> {
         Self {
             func,
             domtree,
+            cfg,
             loop_analysis,
             value_to_elaborated_value: ScopedHashMap::with_capacity(num_values),
             value_to_best_value,
@@ -204,6 +240,9 @@ impl<'a> Elaborator<'a> {
             elab_result_stack: vec![],
             block_stack: vec![],
             remat_copies: FxHashMap::default(),
+            remat_copy_list: Vec::new(),
+            value_uses: Vec::new(),
+            last_use_block: SecondaryMap::with_capacity(num_values),
             stats,
             ctrl_plane,
             enable_licm,
@@ -488,6 +527,7 @@ impl<'a> Elaborator<'a> {
         value_to_best_value: &SecondaryMap<Value, BestEntry>,
         func: &mut Function,
         remat_copies: &mut FxHashMap<(Block, Value), Value>,
+        remat_copy_list: &mut Vec<RematCopy>,
         insert_block: Block,
         before: Inst,
         arg: &mut ElaboratedValue,
@@ -515,6 +555,11 @@ impl<'a> Elaborator<'a> {
                         func.srclocs[new_inst] = srcloc;
                     }
                     func.layout.insert_inst(new_inst, before);
+                    remat_copy_list.push(RematCopy {
+                        inst: new_inst,
+                        block: insert_block,
+                        original: arg.value,
+                    });
                     let new_result = func.dfg.inst_results(new_inst)[0];
                     *v.insert(new_result)
                 }
@@ -720,6 +765,7 @@ impl<'a> Elaborator<'a> {
                             &self.value_to_best_value,
                             &mut self.func,
                             &mut self.remat_copies,
+                            &mut self.remat_copy_list,
                             insert_block,
                             before,
                             arg_value,
@@ -811,6 +857,14 @@ impl<'a> Elaborator<'a> {
                          instructions, they should have remained in the skeleton"
                     );
                     self.func.layout.insert_inst(inst, before);
+                    for arg in arg_values.iter() {
+                        Self::record_use(
+                            &mut self.last_use_block,
+                            &mut self.value_uses,
+                            arg.value,
+                            insert_block,
+                        );
+                    }
 
                     // Update the inst's arguments.
                     self.func
@@ -872,12 +926,19 @@ impl<'a> Elaborator<'a> {
                     &self.value_to_best_value,
                     &mut self.func,
                     &mut self.remat_copies,
+                    &mut self.remat_copy_list,
                     block,
                     inst,
                     &mut new_arg,
                     &mut self.stats,
                 );
                 trace!("   -> rewrote arg to {:?}", new_arg);
+                Self::record_use(
+                    &mut self.last_use_block,
+                    &mut self.value_uses,
+                    new_arg.value,
+                    block,
+                );
                 *arg = new_arg.value;
             }
             self.func
@@ -950,11 +1011,204 @@ impl<'a> Elaborator<'a> {
         }
     }
 
+    /// Record that `value` is used in `block`.
+    fn record_use(
+        last_use_block: &mut SecondaryMap<Value, PackedOption<Block>>,
+        value_uses: &mut Vec<(Value, Block)>,
+        value: Value,
+        block: Block,
+    ) {
+        if last_use_block[value] != block.into() {
+            last_use_block[value] = block.into();
+            value_uses.push((value, block));
+        }
+    }
+
+    /// The one argument of `inst` that is computed from other values, if it
+    /// has exactly one. Constants and other values defined by instructions
+    /// without value arguments don't count.
+    fn single_computed_arg(&self, inst: Inst) -> Option<Value> {
+        let mut computed = None;
+        for &arg in self.func.dfg.inst_args(inst) {
+            let is_computed = match self.func.dfg.value_def(arg) {
+                ValueDef::Result(def, _) => !self.func.dfg.inst_args(def).is_empty(),
+                _ => true,
+            };
+            if is_computed {
+                if computed.is_some() {
+                    return None;
+                }
+                computed = Some(arg);
+            }
+        }
+        computed
+    }
+
+    /// Remove rematerialized copies that do not reduce register pressure.
+    ///
+    /// Rematerializing `v = op x, k` in a block shortens the live range of
+    /// `v` by extending the live range of `x` to that block. Where `x` is live
+    /// anyway, this frees the register `v` would have held. Where it is not,
+    /// one register is live either way, so the copy only adds an instruction
+    /// (two on targets whose ALU instructions overwrite an operand) each time
+    /// the block runs: on every iteration, for example, of a loop that LICM
+    /// hoisted `v` out of. We replace such copies with the original `v`.
+    ///
+    /// If copies of more than one value computed from the same `x` would be
+    /// replaced, keeping `x` live in their place still saves registers, so we
+    /// keep them all.
+    fn remove_unprofitable_remat_copies(&mut self) {
+        if self.remat_copy_list.is_empty() {
+            return;
+        }
+
+        // Group the copies by the argument they would keep live, in the order
+        // the copies were made.
+        let mut is_copied_arg = EntitySet::<Value>::with_capacity(self.func.dfg.num_values());
+        let mut arg_index: FxHashMap<Value, usize> = FxHashMap::default();
+        let mut copied_args: Vec<CopiedArg> = Vec::new();
+        for (i, copy) in self.remat_copy_list.iter().enumerate() {
+            if let Some(arg) = self.single_computed_arg(copy.inst) {
+                is_copied_arg.insert(arg);
+                let index = *arg_index.entry(arg).or_insert_with(|| {
+                    copied_args.push(CopiedArg {
+                        arg,
+                        copies: SmallVec::new(),
+                        use_blocks: SmallVec::new(),
+                    });
+                    copied_args.len() - 1
+                });
+                copied_args[index].copies.push(i);
+            }
+        }
+        if copied_args.is_empty() {
+            return;
+        }
+
+        // Find the blocks that use each such argument, other than in a copy.
+        for &(value, block) in &self.value_uses {
+            if is_copied_arg.contains(value) {
+                copied_args[arg_index[&value]].use_blocks.push(block);
+            }
+        }
+
+        let mut live_in = EntitySet::<Block>::new();
+        let mut copy_blocks = EntitySet::<Block>::new();
+        let mut worklist: Vec<Block> = Vec::new();
+        let mut marked: Vec<Block> = Vec::new();
+        let mut removed: Vec<usize> = Vec::new();
+        for copied in &copied_args {
+            let def_block = match self.func.dfg.value_def(copied.arg) {
+                ValueDef::Result(inst, _) => self.func.layout.inst_block(inst).unwrap(),
+                ValueDef::Param(block, _) => block,
+                ValueDef::Union(..) => continue,
+            };
+
+            // A copy's block is never `def_block`: the copied value is
+            // computed from the argument in a block that strictly dominates
+            // it. Count the blocks of the copies, then walk backwards from the
+            // argument's uses to its definition, marking the blocks it is live
+            // into without the copies, until all of those blocks are marked.
+            let mut unknown = 0;
+            for &i in &copied.copies {
+                if copy_blocks.insert(self.remat_copy_list[i].block) {
+                    unknown += 1;
+                }
+            }
+            for &block in &copied.use_blocks {
+                if block != def_block && live_in.insert(block) {
+                    marked.push(block);
+                    worklist.push(block);
+                    if copy_blocks.contains(block) {
+                        unknown -= 1;
+                    }
+                }
+            }
+            while unknown > 0 {
+                let Some(block) = worklist.pop() else {
+                    break;
+                };
+                for pred in self.cfg.pred_iter(block) {
+                    if pred.block != def_block && live_in.insert(pred.block) {
+                        marked.push(pred.block);
+                        worklist.push(pred.block);
+                        if copy_blocks.contains(pred.block) {
+                            unknown -= 1;
+                        }
+                    }
+                }
+            }
+            worklist.clear();
+
+            if unknown > 0 {
+                let start = removed.len();
+                let mut copied_value = None;
+                let mut one_copied_value = true;
+                for &i in &copied.copies {
+                    let copy = self.remat_copy_list[i];
+                    if live_in.contains(copy.block) {
+                        continue;
+                    }
+                    let value = self.value_to_best_value[copy.original].1;
+                    match copied_value {
+                        None => copied_value = Some(value),
+                        Some(v) if v != value => one_copied_value = false,
+                        Some(_) => {}
+                    }
+                    removed.push(i);
+                }
+                if !one_copied_value {
+                    removed.truncate(start);
+                }
+            }
+
+            for block in marked.drain(..) {
+                live_in.remove(block);
+            }
+            for &i in &copied.copies {
+                copy_blocks.remove(self.remat_copy_list[i].block);
+            }
+        }
+        if removed.is_empty() {
+            return;
+        }
+
+        // Drop each removed copy and point its uses at the value it copied,
+        // which dominates them. A copy is only used in its own block, and by
+        // other copies of an instruction that used it as an argument.
+        let mut replacements: FxHashMap<Value, Value> = FxHashMap::default();
+        let mut rewrite_blocks = EntitySet::<Block>::new();
+        for &i in &removed {
+            let copy = self.remat_copy_list[i];
+            let result = self.func.dfg.first_result(copy.inst);
+            trace!(
+                "removing remat copy {} of {} in {}",
+                result, copy.original, copy.block
+            );
+            replacements.insert(result, copy.original);
+            self.func.layout.remove_inst(copy.inst);
+            rewrite_blocks.insert(copy.block);
+            self.stats.elaborate_remat_removed += 1;
+        }
+        let replace = |v: Value| replacements.get(&v).copied().unwrap_or(v);
+        for block in rewrite_blocks.iter() {
+            let mut next_inst = self.func.layout.first_inst(block);
+            while let Some(inst) = next_inst {
+                self.func.dfg.map_inst_values(inst, replace);
+                next_inst = self.func.layout.next_inst(inst);
+            }
+        }
+        for copy in &self.remat_copy_list {
+            self.func.dfg.map_inst_values(copy.inst, replace);
+        }
+    }
+
     pub(crate) fn elaborate(&mut self) {
         self.stats.elaborate_func += 1;
         self.stats.elaborate_func_pre_insts += self.func.dfg.num_insts() as u64;
         self.compute_best_values();
         self.elaborate_domtree(&self.domtree);
+        self.remove_unprofitable_remat_copies();
         self.stats.elaborate_func_post_insts += self.func.dfg.num_insts() as u64;
     }
 }

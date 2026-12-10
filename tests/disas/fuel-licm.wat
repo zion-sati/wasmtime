@@ -44,8 +44,7 @@
 ;; @0031                               brif v9, block2, block3(v7)
 ;;
 ;;                                 block2 cold:
-;; @0031                               v75 = iadd.i64 v5, v6  ; v6 = 1
-;; @0031                               store notrap aligned region2 v75, v4
+;; @0031                               store.i64 notrap aligned region2 v7, v4
 ;; @0031                               v11 = call fn0(v0)
 ;; @0031                               v13 = load.i64 notrap aligned region2 v4
 ;; @0031                               jump block3(v13)

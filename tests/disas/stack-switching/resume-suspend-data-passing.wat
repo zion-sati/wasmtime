@@ -144,25 +144,23 @@
 ;; @0044                               brif v106, block10, block11
 ;;
 ;;                                 block10 cold:
-;; @0044                               v112 = iadd.i64 v9, v93  ; v93 = 168
-;; @0044                               v59 = load.i64 notrap aligned region4 v112+8
+;; @0044                               v59 = load.i64 notrap aligned region4 v94+8
 ;; @0044                               v60 = load.i32 notrap aligned region6 v59
 ;; @003a                               v113 = iconst.i32 0
-;; @0044                               store notrap aligned region4 v113, v112  ; v113 = 0
-;; @0044                               store notrap aligned region8 v113, v112+4  ; v113 = 0
+;; @0044                               store notrap aligned region4 v113, v94  ; v113 = 0
+;; @0044                               store notrap aligned region8 v113, v94+4  ; v113 = 0
 ;; @0044                               v114 = iconst.i64 0
-;; @0044                               store notrap aligned region4 v114, v112+8  ; v114 = 0
+;; @0044                               store notrap aligned region4 v114, v94+8  ; v114 = 0
 ;; @0044                               v64 = call fn0(v0, v60)
 ;; @0044                               trap user12
 ;;
 ;;                                 block11:
-;; @0044                               v107 = iadd.i64 v9, v93  ; v93 = 168
-;; @0044                               v67 = load.i64 notrap aligned region4 v107+8
+;; @0044                               v67 = load.i64 notrap aligned region4 v94+8
 ;; @003a                               v108 = iconst.i32 0
-;; @0044                               store notrap aligned region4 v108, v107  ; v108 = 0
-;; @0044                               store notrap aligned region8 v108, v107+4  ; v108 = 0
+;; @0044                               store notrap aligned region4 v108, v94  ; v108 = 0
+;; @0044                               store notrap aligned region8 v108, v94+4  ; v108 = 0
 ;; @0044                               v109 = iconst.i64 0
-;; @0044                               store notrap aligned region4 v109, v107+8  ; v109 = 0
+;; @0044                               store notrap aligned region4 v109, v94+8  ; v109 = 0
 ;; @0044                               v110 = iconst.i32 1
 ;; @004a                               v111 = isub.i32 v72, v110  ; v110 = 1
 ;; @004d                               brif v111, block2(v111), block12
